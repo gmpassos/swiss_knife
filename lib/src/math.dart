@@ -288,7 +288,8 @@ int? parseInt(Object? v, [int? def]) {
   if (v == null) return def;
 
   if (v is int) return v;
-  if (v is num) return v.toInt();
+  // `NaN` and infinity have no `int` value.
+  if (v is num) return v.isFinite ? v.toInt() : def;
 
   if (v is DateTime) return v.millisecondsSinceEpoch;
 
@@ -307,7 +308,7 @@ int? parseInt(Object? v, [int? def]) {
 
   if (n == null) {
     var d = double.tryParse(s);
-    if (d != null) {
+    if (d != null && d.isFinite) {
       return d.toInt();
     }
   }
@@ -439,7 +440,12 @@ List<int>? parseIntsFromInlineList(
         .cast<int>()
         .toList();
   }
-  return parseFromInlineList(s.toString(), delimiter, (v) => parseInt(v)!, def);
+  return parseFromInlineList<int?>(
+        s.toString(),
+        delimiter,
+        (v) => parseInt(v),
+      )?.nonNulls.toList() ??
+      def;
 }
 
 /// Parses [s] to a [List<num>].
@@ -454,7 +460,12 @@ List<num>? parseNumsFromInlineList(
   if (s == null) return def;
   if (s is num) return [s];
   if (s is List) return s.map((e) => parseNum(e)).nonNulls.toList();
-  return parseFromInlineList(s.toString(), delimiter, (v) => parseNum(v)!, def);
+  return parseFromInlineList<num?>(
+        s.toString(),
+        delimiter,
+        (v) => parseNum(v),
+      )?.nonNulls.toList() ??
+      def;
 }
 
 /// Parses [s] to a [List<double>].
@@ -469,12 +480,12 @@ List<double>? parseDoublesFromInlineList(
   if (s == null) return def;
   if (s is double) return [s];
   if (s is List) return s.map((e) => parseDouble(e)).nonNulls.toList();
-  return parseFromInlineList(
-    s.toString(),
-    delimiter,
-    (v) => parseDouble(v)!,
-    def,
-  );
+  return parseFromInlineList<double?>(
+        s.toString(),
+        delimiter,
+        (v) => parseDouble(v),
+      )?.nonNulls.toList() ??
+      def;
 }
 
 /// Parses [s] to a [List<bool>].
@@ -489,12 +500,12 @@ List<bool>? parseBoolsFromInlineList(
   if (s == null) return def;
   if (s is bool) return [s];
   if (s is List) return s.map((e) => parseBool(e)).nonNulls.toList();
-  return parseFromInlineList(
-    s.toString(),
-    delimiter,
-    (v) => parseBool(v)!,
-    def,
-  );
+  return parseFromInlineList<bool?>(
+        s.toString(),
+        delimiter,
+        (v) => parseBool(v),
+      )?.nonNulls.toList() ??
+      def;
 }
 
 RegExp _regexpSplitComma = RegExp(r'\s*,\s*');
