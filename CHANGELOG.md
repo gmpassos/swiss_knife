@@ -1,3 +1,13 @@
+## 3.4.3
+
+- `formatPercent`:
+  - Keeps the exponent of very small and very large values **(output change)**: `formatPercent(1.2e-7)` is `1.2e-7%`
+    (it was `1.2e%`), `formatPercent(1.5e22)` is `1.5e+22%` (it was `1.5e%`) and `formatPercent(1e-7)` is `1e-7%` (it
+    was `0%`). The decimals before the exponent are cut to `precision`: `formatPercent(1.23456789e-7)` is `1.23e-7%`.
+  - New named parameter `preserveExponent` (default `true`). With `false` these values are written in plain decimal
+    notation: `1.2e-7` is `0.00%` (`0.00000012%` with `precision: 8`) and `1.5e22` is `15000000000000000000000%`.
+  - `precision: 0` with a value over 64 bits shows its integer part (the VM showed `9223372036854775807%`).
+
 ## 3.4.2
 
 Fixes the 28 behaviours the 3.4.1 tests pinned as "possibly a bug". Changes of visible output are marked
