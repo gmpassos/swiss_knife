@@ -1,3 +1,9 @@
+## 3.4.3
+
+- `formatPercent`: keeps the exponent of very small and very large values **(output change)**: `formatPercent(1.2e-7)`
+  is `1.2e-7%` (it was `1.2e%`), `formatPercent(1.5e22)` is `1.5e+22%` (it was `1.5e%`) and `formatPercent(1e-7)` is
+  `1e-7%` (it was `0%`).
+
 ## 3.4.2
 
 Fixes the 28 behaviours the 3.4.1 tests pinned as "possibly a bug". Changes of visible output are marked
