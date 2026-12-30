@@ -606,6 +606,8 @@ String? formatDecimal(
 
 /// Formats [percent] as a percentage string like: 0%, 90% or 100%.
 ///
+/// Very small and very large values keep their exponent, like: 1.23e-7%.
+///
 /// [precision] amount of decimal places.
 /// [isRatio] if true the [percent] parameter is in the range 0..1.
 String formatPercent(
@@ -628,26 +630,32 @@ String formatPercent(
 
   var pStr = p.toString();
 
-  // Very small and very large values are written with an exponent, which
-  // cutting the decimals to [precision] would break: keep them whole.
-  if (pStr.contains('e')) return '$pStr%';
+  // Very small and very large values are written with an exponent (`1.2e-7`).
+  // Set it apart, so that cutting the decimals to [precision] doesn't drop it.
+  var exponentIdx = pStr.indexOf('e');
+  var exponent = '';
+  if (exponentIdx >= 0) {
+    exponent = pStr.substring(exponentIdx);
+    pStr = pStr.substring(0, exponentIdx);
+  }
 
   var idx = pStr.indexOf('.');
 
-  if (idx < 0) return '${p.toInt()}%';
+  // No decimals: `pStr` is already the integer part.
+  if (idx < 0) return '$pStr$exponent%';
 
   var integer = pStr.substring(0, idx);
   var decimal = pStr.substring(idx + 1);
 
   if (decimal.isEmpty || decimal == '0') {
-    return '$integer%';
+    return '$integer$exponent%';
   }
 
   if (decimal.length > precision) {
     decimal = decimal.substring(0, precision);
   }
 
-  return '$integer.$decimal%';
+  return '$integer.$decimal$exponent%';
 }
 
 /// Returns true if [value] is [int]. Can be a int as string too.
