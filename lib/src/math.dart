@@ -606,14 +606,19 @@ String? formatDecimal(
 
 /// Formats [percent] as a percentage string like: 0%, 90% or 100%.
 ///
-/// Very small and very large values keep their exponent, like: 1.23e-7%.
-///
-/// [precision] amount of decimal places.
+/// [precision] maximum amount of decimal places: extra decimals are cut (not
+/// rounded) and missing ones are not filled with zeros. If `0` or negative,
+/// only the integer part is shown, always without an exponent.
 /// [isRatio] if true the [percent] parameter is in the range 0..1.
+/// [preserveExponent] if true (default) very small and very large values, that
+/// Dart writes with an exponent, keep it, like: 1.23e-7%. If false they are
+/// written in plain decimal notation, like: 0.00% (or 0.00000012% with a
+/// [precision] of 8).
 String formatPercent(
   Object? percent, {
   int precision = 2,
   bool isRatio = false,
+  bool preserveExponent = true,
 }) {
   if (percent == null) return '0%';
 
@@ -626,7 +631,8 @@ String formatPercent(
     p = p * 100;
   }
 
-  if (precision <= 0) return '${p.toInt()}%';
+  // `BigInt`, since `toInt` clamps large doubles to 64 bits in the VM.
+  if (precision <= 0) return '${BigInt.from(p)}%';
 
   var pStr = p.toString();
 
@@ -635,8 +641,12 @@ String formatPercent(
   var exponentIdx = pStr.indexOf('e');
   var exponent = '';
   if (exponentIdx >= 0) {
-    exponent = pStr.substring(exponentIdx);
-    pStr = pStr.substring(0, exponentIdx);
+    if (preserveExponent) {
+      exponent = pStr.substring(exponentIdx);
+      pStr = pStr.substring(0, exponentIdx);
+    } else {
+      pStr = _toPlainNotation(p, pStr, exponentIdx);
+    }
   }
 
   var idx = pStr.indexOf('.');
@@ -656,6 +666,26 @@ String formatPercent(
   }
 
   return '$integer.$decimal$exponent%';
+}
+
+/// Writes [n] without an exponent: `1.2e-7` is `0.00000012` and `1.5e+22` is
+/// `15000000000000000000000`.
+///
+/// [s] is `n.toString()` and [exponentIdx] the index of its `e`. Used by
+/// [formatPercent] when `preserveExponent` is false. Not done with
+/// [num.toStringAsFixed] because it rounds, is limited to 20 decimals and
+/// still writes an exponent for large values.
+String _toPlainNotation(num n, String s, int exponentIdx) {
+  var exponent = int.parse(s.substring(exponentIdx + 1));
+
+  // Doubles with a positive exponent (>= 1e21) never have a fraction.
+  if (exponent >= 0) return BigInt.from(n).toString();
+
+  // The mantissa has a single integer digit, so its digits start at the
+  // decimal place `-exponent`.
+  var sign = n.isNegative ? '-' : '';
+  var digits = s.substring(sign.length, exponentIdx).replaceFirst('.', '');
+  return '${sign}0.${'0' * (-exponent - 1)}$digits';
 }
 
 /// Returns true if [value] is [int]. Can be a int as string too.
