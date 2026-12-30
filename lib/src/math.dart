@@ -628,6 +628,10 @@ String formatPercent(
 
   var pStr = p.toString();
 
+  // Very small and very large values are written with an exponent, which
+  // cutting the decimals to [precision] would break: keep them whole.
+  if (pStr.contains('e')) return '$pStr%';
+
   var idx = pStr.indexOf('.');
 
   if (idx < 0) return '${p.toInt()}%';
